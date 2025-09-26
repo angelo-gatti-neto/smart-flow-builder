@@ -1,0 +1,20 @@
+{
+  "nome": "fluxo_vendas",
+  "passo_inicial": "step_1_inicio_vendas",
+  "passos": {
+    "step_1_inicio_vendas": {
+      "tipo": "enviar_mensagem",
+      "texto": "Olá! Bem-vindo ao nosso canal de vendas. Gostaria de conhecer nossos produtos? (responda sim ou nao)",
+      "proximo_passo": "step_2_resposta_cliente"
+    },
+    "step_2_resposta_cliente": {
+      "tipo": "coletar_input",
+      "variavel": "interesse_cliente",
+      "proximo_passo": "step_3_agradecimento"
+    },
+    "step_3_agradecimento": {
+      "tipo": "enviar_mensagem_final",
+      "texto": "Obrigado pelo seu interesse! Um de nossos vendedores entrará em contato."
+    }
+  }
+}

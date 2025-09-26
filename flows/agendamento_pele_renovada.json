@@ -1,0 +1,48 @@
+{
+  "nome": "agendamento_pele_renovada",
+  "passo_inicial": "passo_1_bem_vindo",
+  "passos": {
+    "passo_1_bem_vindo": {
+      "tipo": "enviar_mensagem",
+      "texto": "Olá! Boas-vindas à Clínica Pele Renovada. Para iniciarmos o seu pré-agendamento, me diga por favor qual é o seu nome?",
+      "proximo_passo": "passo_2_coletar_nome",
+      "variavel": null
+    },
+    "passo_2_coletar_nome": {
+      "tipo": "coletar_input",
+      "texto": "",
+      "proximo_passo": "passo_3_perguntar_servico",
+      "variavel": "nome_cliente"
+    },
+    "passo_3_perguntar_servico": {
+      "tipo": "enviar_mensagem",
+      "texto": "Obrigado, {nome_cliente}. Qual serviço você tem interesse? (Ex: Limpeza de Pele, Botox, Massagem Modeladora)",
+      "proximo_passo": "passo_4_coletar_servico",
+      "variavel": null
+    },
+    "passo_4_coletar_servico": {
+      "tipo": "coletar_input",
+      "texto": "",
+      "proximo_passo": "passo_5_perguntar_telefone",
+      "variavel": "servico_desejado"
+    },
+    "passo_5_perguntar_telefone": {
+      "tipo": "enviar_mensagem",
+      "texto": "Entendido! Para finalizar, por favor, nos informe o seu melhor telefone com DDD.",
+      "proximo_passo": "passo_6_coletar_telefone",
+      "variavel": null
+    },
+    "passo_6_coletar_telefone": {
+      "tipo": "coletar_input",
+      "texto": "",
+      "proximo_passo": "passo_7_finalizacao",
+      "variavel": "telefone_cliente"
+    },
+    "passo_7_finalizacao": {
+      "tipo": "enviar_mensagem",
+      "texto": "Perfeito, {nome_cliente}! Recebemos seu interesse no serviço de {servico_desejado}. Nossa equipe entrará em contato com você pelo telefone {telefone_cliente} para confirmar a data e horário. Até breve!",
+      "proximo_passo": "None",
+      "variavel": null
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "nome": "Fluxo de Boas-Vindas",
+  "passo_inicial": "step_1_welcome",
+  "passos": {
+    "step_1_welcome": {
+      "tipo": "enviar_mensagem",
+      "texto": "Olá! 👋 Bem-vindo ao nosso assistente. Para começar, qual é o seu nome?",
+      "proximo_passo": "step_2_get_name"
+    },
+    "step_2_get_name": {
+      "tipo": "coletar_input",
+      "variavel": "nome_usuario",
+      "proximo_passo": "step_3_ask_reason"
+    },
+    "step_3_ask_reason": {
+      "tipo": "enviar_mensagem",
+      "texto": "Prazer em te conhecer, {nome_usuario}! Como podemos te ajudar hoje?",
+      "proximo_passo": "step_4_get_reason"
+    },
+    "step_4_get_reason": {
+        "tipo": "coletar_input",
+        "variavel": "motivo_contato",
+        "proximo_passo": "step_5_finish"
+    },
+    "step_5_finish": {
+        "tipo": "enviar_mensagem_final",
+        "texto": "Entendido! Obrigado pelas informações. Um de nossos atendentes já vai analisar sua solicitação."
+    }
+  }
+}

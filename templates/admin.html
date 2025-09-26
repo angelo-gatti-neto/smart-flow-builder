@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Smart Flow</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .flow-list { list-style: none; padding: 0; }
+        .flow-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; border-bottom: 1px solid #eee;
+        }
+        .flow-item:last-child { border-bottom: none; }
+        .flow-name { font-size: 1.1em; color: #0056b3; text-decoration: none; font-weight: bold; }
+        .actions button, .actions a {
+            text-decoration: none; padding: 8px 12px; border-radius: 4px; border: none;
+            color: white; margin-left: 10px; cursor: pointer; font-size: 0.9em;
+        }
+        .chat-btn { background-color: #17a2b8; }
+        .edit-btn { background-color: #007bff; }
+        .delete-btn { background-color: #dc3545; }
+        .new-flow-btn {
+            display: inline-block; background-color: #28a745; color: white; padding: 12px 20px;
+            text-decoration: none; border-radius: 5px; margin-top: 20px; cursor: pointer; border: none; font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Painel de Controle de Fluxos</h1>
+
+        <h2>Fluxos Existentes</h2>
+        <ul class="flow-list">
+            {% if fluxos %}
+                {% for fluxo in fluxos %}
+                <li class="flow-item" data-flow-name="{{ fluxo }}">
+                    <span class="flow-name">{{ fluxo }}</span>
+                    <div class="actions">
+                        <a href="/chat?iniciar={{ fluxo }}" class="chat-btn" target="_blank" rel="noopener noreferrer">Chat</a>
+                        <a href="/admin/editor/{{ fluxo }}" class="edit-btn">Editar</a>
+                        <button class="delete-btn">Excluir</button>
+                    </div>
+                </li>
+                {% endfor %}
+            {% else %}
+                <li class="flow-item">Nenhum fluxo encontrado.</li>
+            {% endif %}
+        </ul>
+
+        <button class="new-flow-btn" id="new-flow-btn">Criar Novo Fluxo</button>
+    </div>
+
+    <script>
+        // O JavaScript para os botões de "Criar" e "Excluir" permanece o mesmo
+        document.getElementById('new-flow-btn').addEventListener('click', () => { const flowName = prompt("Digite um nome para o arquivo do novo fluxo (use apenas letras, números e underscores, ex: fluxo_vendas):"); if (flowName) { if (/^[a-zA-Z0-9_]+$/.test(flowName)) { window.location.href = `/admin/editor/${flowName}`; } else { alert("Nome inválido. Use apenas letras, números e underscores."); } } });
+        document.querySelectorAll('.delete-btn').forEach(button => { button.addEventListener('click', async (event) => { const flowItem = event.target.closest('.flow-item'); const flowName = flowItem.dataset.flowName; if (confirm(`Tem certeza que deseja excluir o fluxo "${flowName}"? Esta ação não pode ser desfeita.`)) { try { const response = await fetch(`/admin/api/delete_flow/${flowName}`, { method: 'DELETE' }); const result = await response.json(); if (response.ok && result.status === 'sucesso') { alert(result.message); flowItem.remove(); } else { alert(`Erro ao excluir: ${result.message}`); } } catch (error) { console.error("Erro de rede:", error); alert("Erro de conexão ao tentar excluir."); } } }); });
+    </script>
+</body>
+</html>

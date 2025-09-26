@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Smart Flow</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; }
+        .center-container { max-width: 600px; margin: 50px auto; text-align: center; }
+        .flow-selection button {
+            background-color: #007bff; color: white; border: none; padding: 15px 25px;
+            margin: 10px; border-radius: 8px; cursor: pointer; font-size: 1.1em;
+        }
+        #chat-container {
+            border: 1px solid #ddd; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; height: 80vh;
+        }
+        #chat-log { flex-grow: 1; padding: 20px; overflow-y: auto; border-bottom: 1px solid #ddd; }
+        #chat-input-container { display: flex; padding: 10px; }
+        #chat-input { flex-grow: 1; border: 1px solid #ccc; border-radius: 4px; padding: 10px; }
+        #chat-input:disabled { background-color: #e9ecef; cursor: not-allowed; }
+        #send-button {
+            border: none; background-color: #007bff; color: white; padding: 10px 15px;
+            border-radius: 4px; margin-left: 10px; cursor: pointer;
+        }
+        #send-button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .message { margin-bottom: 15px; text-align: left; }
+        .bot-message { color: #333; }
+        .user-message { color: #0056b3; text-align: right; }
+        .system-message {
+            text-align: center; color: #6c757d; font-style: italic; font-size: 0.9em;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="center-container">
+        <div id="flow-selection">
+            <h2>Escolha um fluxo de conversa para iniciar:</h2>
+            {% for fluxo in fluxos %}
+                <button class="flow-btn" data-flow-name="{{ fluxo }}">{{ fluxo.replace('_', ' ')|title }}</button>
+            {% endfor %}
+            <p><a href="/admin">Voltar ao painel</a></p>
+        </div>
+
+        <div id="chat-container" class="hidden" style="display: none;">
+            <div id="chat-log"></div>
+            <div id="chat-input-container">
+                <input type="text" id="chat-input" placeholder="Digite sua mensagem...">
+                <button id="send-button">Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log("DEBUG: Script do chat iniciado.");
+
+        const flowSelectionDiv = document.getElementById('flow-selection');
+        const chatContainer = document.getElementById('chat-container');
+        const chatLog = document.getElementById('chat-log');
+        const chatInput = document.getElementById('chat-input');
+        const sendButton = document.getElementById('send-button');
+
+        const sessionId = `session_${Date.now()}`;
+        let selectedFlowName = null;
+
+        function addMessage(message, sender) { /* ...código existente... */ }
+        function endChat() { /* ...código existente... */ }
+        async function sendMessage(userMessage) { /* ...código existente... */ }
+        
+        function startConversation(flowName) {
+            console.log("DEBUG: Função startConversation chamada com o fluxo:", flowName);
+            selectedFlowName = flowName;
+            flowSelectionDiv.style.display = 'none'; // Usando style diretamente para ser mais forte
+            chatContainer.style.display = 'flex'; // Usando style diretamente
+            sendMessage(null);
+        }
+
+        console.log("DEBUG: Variáveis e funções declaradas. Adicionando event listeners...");
+
+        sendButton.addEventListener('click', () => {
+            const message = chatInput.value.trim();
+            if (message) {
+                sendMessage(message);
+                chatInput.value = '';
+            }
+        });
+
+        chatInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                sendButton.click();
+            }
+        });
+        
+        document.querySelectorAll('.flow-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const flowName = button.dataset.flowName;
+                console.log("DEBUG: Botão de fluxo clicado:", flowName);
+                startConversation(flowName);
+            });
+        });
+
+        window.addEventListener('load', () => {
+            console.log("DEBUG: Página completamente carregada. Verificando parâmetros de URL...");
+            const params = new URLSearchParams(window.location.search);
+            const flowToStart = params.get('iniciar');
+            if (flowToStart) {
+                console.log("DEBUG: Parâmetro 'iniciar' encontrado:", flowToStart);
+                startConversation(flowToStart);
+            } else {
+                console.log("DEBUG: Nenhum parâmetro 'iniciar' encontrado. Mostrando seleção de fluxo.");
+                flowSelectionDiv.style.display = 'block'; // Garante que a seleção esteja visível
+            }
+        });
+        
+        console.log("DEBUG: Script do chat finalizado.");
+
+        // Funções completas (sem alteração na lógica, apenas para garantir)
+        addMessage = function(message, sender) { const messageElement = document.createElement('div'); messageElement.classList.add('message', `${sender}-message`); messageElement.innerText = message; chatLog.appendChild(messageElement); chatLog.scrollTop = chatLog.scrollHeight; };
+        endChat = function() { chatInput.disabled = true; sendButton.disabled = true; chatInput.placeholder = "Conversa encerrada"; addMessage("Esta conversa foi encerrada.", 'system'); };
+        sendMessage = async function(userMessage) { if (!selectedFlowName) { alert("Por favor, clique em um dos botões de fluxo acima para começar."); return; } if (userMessage) { addMessage(userMessage, 'user'); } const response = await fetch('/chat/converse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, flow_name: selectedFlowName, message: userMessage }), }); const data = await response.json(); if (data.bot_message) { addMessage(data.bot_message, 'bot'); } if (data.fim_conversa) { endChat(); } };
+    </script>
+</body>
+</html>

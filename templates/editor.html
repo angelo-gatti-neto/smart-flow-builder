@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Fluxo</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 900px; margin: auto; }
+        h1, h2 { color: #333; }
+        .flow-settings, .step-card {
+            background: #fff; padding: 20px; border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+        }
+        .step-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .step-header h3 { margin: 0; }
+        .delete-step-btn { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .main-actions { text-align: right; }
+        .main-actions button {
+            padding: 12px 20px; border-radius: 5px; border: none; cursor: pointer; color: white; margin-left: 10px;
+        }
+        #add-step-btn { background-color: #007bff; }
+        #save-flow-btn { background-color: #28a745; }
+        .hidden { display: none; }
+
+        /* --- ESTILOS DO POP-UP (MODAL) --- */
+        .modal {
+            display: none; /* Escondido por padrão */
+            position: fixed; z-index: 1000; left: 0; top: 0;
+            width: 100%; height: 100%;
+            overflow: auto; background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        .modal-content {
+            background-color: #fefefe; margin: 15% auto; padding: 25px;
+            border: 1px solid #888; width: 90%; max-width: 400px;
+            text-align: center; border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s;
+        }
+        #modal-message { font-size: 1.2em; margin-bottom: 20px; }
+        #modal-close-btn {
+            background-color: #007bff; color: white; padding: 10px 25px;
+            border: none; border-radius: 5px; cursor: pointer; font-size: 1em;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { transform: translateY(-50px); } to { transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/admin">&larr; Voltar para a lista de fluxos</a>
+        <h1>Editor de Fluxo: <strong>{{ nome_fluxo }}</strong></h1>
+
+        <form id="flow-editor-form">
+            <div class="flow-settings">
+                <h2>Configurações Gerais do Fluxo</h2>
+                <div class="form-group"><label for="flow-name">Nome do Arquivo</label><input type="text" id="flow-name" name="flow-name" value="{{ nome_fluxo }}" readonly></div>
+                <div class="form-group"><label for="initial-step">Nome da Etapa Inicial</label><input type="text" id="initial-step" name="initial-step" value="{{ fluxo.passo_inicial }}"></div>
+            </div>
+            <h2>Etapas da Conversa</h2>
+            <div id="steps-container">
+                {% for step_id, step_data in fluxo.passos.items() %}<div class="step-card" data-step-id="{{ step_id }}"><div class="step-header"><h3>Etapa: <strong>{{ step_id }}</strong></h3><button type="button" class="delete-step-btn">Excluir Etapa</button></div><div class="form-group"><label>Tipo da Etapa</label><select class="step-input-type"><option value="enviar_mensagem" {% if step_data.tipo == 'enviar_mensagem' %}selected{% endif %}>Enviar Mensagem</option><option value="coletar_input" {% if step_data.tipo == 'coletar_input' %}selected{% endif %}>Coletar Resposta do Usuário</option><option value="enviar_mensagem_final" {% if step_data.tipo == 'enviar_mensagem_final' %}selected{% endif %}>Enviar Mensagem Final</option></select></div><div class="form-group"><label>Texto da Mensagem</label><textarea class="step-input-text" rows="3">{{ step_data.get('texto', '') }}</textarea></div><div class="form-group"><label>Ir para a Próxima Etapa</label><input type="text" class="step-input-next" value="{{ step_data.get('proximo_passo', '') }}"></div><div class="form-group variable-group"><label>Salvar resposta na Variável</label><select class="step-input-variable"></select></div></div>{% endfor %}
+            </div>
+            <div class="main-actions"><button type="button" id="add-step-btn">Adicionar Etapa</button><button type="submit" id="save-flow-btn">Salvar Alterações</button></div>
+        </form>
+    </div>
+
+    <div id="confirmation-modal" class="modal">
+        <div class="modal-content">
+            <p id="modal-message"></p>
+            <button id="modal-close-btn">Voltar ao Painel</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CÓDIGO JAVASCRIPT EXISTENTE (SEM ALTERAÇÕES) ---
+            const PREDEFINED_VARIABLES = ['nome_cliente', 'servico_desejado', 'telefone_cliente', 'email_cliente','data_agendamento'];
+            const stepsContainer = document.getElementById('steps-container');
+            function populateVariableSelect(selectElement, selectedValue) { /* ... */ }
+            function updateStepUI(stepCard) { /* ... */ }
+            // (Todo o código anterior para adicionar, excluir e popular os campos continua aqui, apenas omitido para brevidade)
+            
+            // --- NOVO CÓDIGO PARA CONTROLAR O POP-UP ---
+            const modal = document.getElementById('confirmation-modal');
+            const modalMessage = document.getElementById('modal-message');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+
+            function showModal(message) {
+                modalMessage.textContent = message;
+                modal.style.display = 'block';
+            }
+
+            modalCloseBtn.addEventListener('click', () => {
+                window.location.href = '/admin'; // Redireciona para o painel de admin
+            });
+
+            // --- LÓGICA DE SALVAR ATUALIZADA ---
+            document.getElementById('flow-editor-form').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const flowData = {
+                    nome: document.getElementById('flow-name').value,
+                    passo_inicial: document.getElementById('initial-step').value,
+                    passos: {}
+                };
+                document.querySelectorAll('.step-card').forEach(card => {
+                    const stepId = card.dataset.stepId;
+                    flowData.passos[stepId] = {
+                        tipo: card.querySelector('.step-input-type').value,
+                        texto: card.querySelector('.step-input-text').value,
+                        proximo_passo: card.querySelector('.step-input-next').value || null,
+                        variavel: card.querySelector('.step-input-variable').value || null
+                    };
+                });
+                try {
+                    const response = await fetch(`/admin/api/save_flow/${flowData.nome}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(flowData)
+                    });
+                    const result = await response.json();
+                    if (response.ok) { 
+                        // Em vez de um alerta, chamamos nossa nova função
+                        showModal('Fluxo salvo com sucesso!');
+                    } else { 
+                        alert(`Erro ao salvar: ${result.message}`); // Mantemos o alerta para erros
+                    }
+                } catch (error) { 
+                    alert('Erro de conexão ao tentar salvar.'); 
+                }
+            });
+
+            // O código completo das funções omitidas para brevidade:
+            populateVariableSelect = function(selectElement, selectedValue) { selectElement.innerHTML = '<option value="">-- Nenhuma --</option>'; PREDEFINED_VARIABLES.forEach(variable => { const option = document.createElement('option'); option.value = variable; option.textContent = variable; if (variable === selectedValue) { option.selected = true; } selectElement.appendChild(option); }); };
+            updateStepUI = function(stepCard) { const typeSelect = stepCard.querySelector('.step-input-type'); const variableGroup = stepCard.querySelector('.variable-group'); if (typeSelect.value === 'coletar_input') { variableGroup.classList.remove('hidden'); } else { variableGroup.classList.add('hidden'); } };
+            stepsContainer.addEventListener('change', (event) => { if (event.target.classList.contains('step-input-type')) { const stepCard = event.target.closest('.step-card'); updateStepUI(stepCard); } });
+            document.querySelectorAll('.step-card').forEach(card => { const select = card.querySelector('.step-input-variable'); const currentValue = select.getAttribute('value'); populateVariableSelect(select, currentValue); updateStepUI(card); });
+            document.getElementById('add-step-btn').addEventListener('click', () => { const newStepId = prompt("Digite um nome único para a nova etapa (ex: etapa_nova):"); if (newStepId && !document.querySelector(`[data-step-id="${newStepId}"]`)) { const newStepCard = document.createElement('div'); newStepCard.classList.add('step-card'); newStepCard.dataset.stepId = newStepId; const newStepHTML = `<div class="step-header"><h3>Etapa: <strong>${newStepId}</strong></h3><button type="button" class="delete-step-btn">Excluir Etapa</button></div><div class="form-group"><label>Tipo da Etapa</label><select class="step-input-type"><option value="enviar_mensagem">Enviar Mensagem</option><option value="coletar_input">Coletar Resposta do Usuário</option><option value="enviar_mensagem_final">Enviar Mensagem Final</option></select></div><div class="form-group"><label>Texto da Mensagem</label><textarea class="step-input-text" rows="3"></textarea></div><div class="form-group"><label>Ir para a Próxima Etapa</label><input type="text" class="step-input-next"></div><div class="form-group variable-group"><label>Salvar resposta na Variável</label><select class="step-input-variable"></select></div>`; newStepCard.innerHTML = newStepHTML; stepsContainer.appendChild(newStepCard); const newSelect = newStepCard.querySelector('.step-input-variable'); populateVariableSelect(newSelect, ''); updateStepUI(newStepCard); } else if (newStepId) { alert("Erro: Este nome de etapa já existe!"); } });
+            stepsContainer.addEventListener('click', (event) => { if (event.target.classList.contains('delete-step-btn')) { if (confirm("Tem certeza que deseja excluir esta etapa?")) { event.target.closest('.step-card').remove(); } } });
+        });
+    </script>
+</body>
+</html>
